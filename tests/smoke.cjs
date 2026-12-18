@@ -248,9 +248,28 @@ async function verifyScrolling(ui) {
       await remote.evaluate(() => typeof window.monitor),
       "undefined",
     );
-    await hideAccount(app, "perplexity.ai");
+    // 2.1.8: File → Close Window (Cmd+W) hides the focused window.
+    const closed = await app.evaluate(({ BrowserWindow, Menu }) => {
+      const item = Menu.getApplicationMenu()
+        .items.flatMap((m) => m.submenu?.items || [])
+        .find((i) => i.role === "close");
+      const win = BrowserWindow.getAllWindows().find((w) =>
+        w.webContents.getURL().includes("perplexity.ai"),
+      );
+      item.click(undefined, win, win.webContents);
+      return {
+        accelerator: item.accelerator,
+        destroyed: win.isDestroyed(),
+        visible: win.isVisible(),
+      };
+    });
+    assert.deepEqual(closed, {
+      accelerator: "CmdOrCtrl+W",
+      destroyed: false,
+      visible: false,
+    });
     console.log(
-      "PASS remote page has no Node require or privileged monitor bridge",
+      "PASS remote page has no Node require or privileged monitor bridge; Cmd+W hides the window",
     );
     // Regression for 2.1.5: an account window that was opened and then closed
     // is only hidden and stops producing animation frames. The client-rendered

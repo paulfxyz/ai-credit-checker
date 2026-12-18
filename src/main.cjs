@@ -796,6 +796,19 @@ else {
             { role: "quit" },
           ],
         },
+        // macOS's standard Window menu has no Close item, so Cmd+W did
+        // nothing. "close" performs a normal close: the dashboard and account
+        // windows hide (sessions and timers keep running), like the red button.
+        {
+          label: "File",
+          submenu: [
+            {
+              role: "close",
+              label: "Close Window",
+              accelerator: "CmdOrCtrl+W",
+            },
+          ],
+        },
         { role: "editMenu" },
         { role: "windowMenu" },
       ]),

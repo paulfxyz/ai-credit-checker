@@ -1,5 +1,9 @@
 # Release validation
 
+## Version 2.1.8
+
+The user asked for Cmd+W to close windows. Electron's macOS `windowMenu` role provides Minimize, Zoom and Bring All to Front but no Close item, so no menu item owned the shortcut. A File menu with the `close` role and `CmdOrCtrl+W` accelerator now performs a normal close, which the existing handlers turn into a hide. The Electron suite clicks the item for the Perplexity account window and asserts it is hidden and still alive. The keyboard shortcut itself was not pressed on a Mac; that remains a quick user check.
+
 ## Version 2.1.7
 
 The user's 2.1.6 screenshots show both pages signed in: Perplexity's Settings modal with “74,476 credits left” and Fly.io's Billing page with “Purchased Credit Balance $298.22”. The app reported a sign-in error for Perplexity and “Available-credit label not found” for Fly.io. The Fly.io cause is the renamed label. For Perplexity, the reported error is produced only by the exact-address guard, so the signed-in modal was at a different address. The exact live address was not observable: the local browser could not start in this older Computer session. Personal mode therefore accepts any HTTPS perplexity.ai page except sign-in and organization routes, while the reader still needs the exact “credits left” text. The Electron fixture rewrites its address with `history.replaceState` and still reads 75,134; the Fly.io fixture uses the new label.

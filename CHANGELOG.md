@@ -2,6 +2,16 @@
 
 User-facing changes by release, newest first. Dates use UTC publication dates; validation notes describe the evidence available for that release.
 
+## 2.1.8 · 2026-12-18
+
+### Added
+
+- **Cmd+W closes the window:** A new **File → Close Window** menu item (Cmd+W) closes the dashboard or the focused account window. macOS's standard Window menu has no Close item, so the shortcut previously did nothing. Closing behaves like the red button: the window hides, while sessions, scheduled checks and the menu bar item keep running.
+
+### Validation
+
+- 17 unit tests and the Electron suite pass. The suite triggers the menu item on an account window and checks it is hidden, not destroyed, with the `CmdOrCtrl+W` shortcut.
+
 ## 2.1.7 · 2026-10-30
 
 ### Fixed
