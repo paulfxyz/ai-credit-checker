@@ -2,6 +2,22 @@
 
 User-facing changes by release, newest first. Dates use UTC publication dates; validation notes describe the evidence available for that release.
 
+## 2.1.9 · 2026-12-30
+
+### Fixed
+
+- **Fly.io showing `$0.00` with money in the account:** The reader accepted the first amount it saw, as soon as the page's HTML arrived, so a loading placeholder could be saved as the balance. Every provider's balance must now hold steady before it is saved. A zero must hold for 8 seconds and be confirmed on a freshly loaded page. If the previous balance was positive, the next check must also agree.
+- **Old false zeros:** If the saved Fly.io balance is an unverified `$0.00`, the app falls back to the latest positive reading for the same organization until the next check. History rows are not rewritten.
+
+### Added
+
+- **Saved-balance fallback:** When a check fails or is overdue, the last verified balance stays visible for up to 7 days instead of `∞`. It is dimmed with a “Saved balance” badge on the dashboard and prefixed with `~` in the menu bar.
+- **Automatic retry:** A failed check retries once in a fresh background reader. It does not retry when the provider asks for a sign-in, or reload an account window you have open.
+
+### Validation
+
+- 20 unit tests and the Electron suite pass. The Fly.io fixture shows `$0.00` for 2.5 seconds before its balance, and the suite checks that the placeholder is ignored, a real zero needs two checks, and the saved balance is shown meanwhile. Live Fly.io behaviour remains a user acceptance check.
+
 ## 2.1.8 · 2026-12-18
 
 ### Added

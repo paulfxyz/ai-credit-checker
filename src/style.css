@@ -832,3 +832,7 @@ code {
     justify-content: flex-start;
   }
 }
+
+.balance-card .amount.saved {
+  opacity: 0.6;
+}

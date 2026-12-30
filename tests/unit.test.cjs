@@ -5,6 +5,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { JSDOM } = require("jsdom");
 const {
+  CACHE_MS,
+  cached,
+  zeroNeedsConfirmation,
+  repairUnverifiedZero,
   menuTitle,
   reading,
   importObservations,
@@ -194,7 +198,7 @@ test("balance cadence is allowlisted and stale thresholds follow twice the selec
         { preferences, providers: { openrouter: ok(1) } },
         now + minutes * 120000,
       ),
-      "∞",
+      "~$1.00",
     );
   }
 });
@@ -526,4 +530,46 @@ test("Perplexity personal reads credits left, never plan, purchased or bonus", (
     () => p("<div><span>Total available credits</span><span>lots</span></div>"),
     /could not be identified/,
   );
+});
+
+test("a failed or overdue check shows the saved balance, marked, for 7 days", () => {
+  const failed = { ...ok(298.22), status: "error", error: "x" };
+  assert.equal(display("fly", failed, false, now), "~$298.22");
+  assert.equal(display("fly", failed, false, now + CACHE_MS), "∞");
+  assert.equal(cached({ status: "error", error: "x" }, now), false);
+  assert.equal(cached({ ...ok(5), status: "imported" }, now), false);
+  assert.equal(
+    cached(
+      { ...ok(5), status: "error", method: "Imported local observation" },
+      now,
+    ),
+    false,
+  );
+});
+test("a drop to zero needs two agreeing checks", () => {
+  assert.equal(zeroNeedsConfirmation(ok(298.22), 0), true);
+  assert.equal(
+    zeroNeedsConfirmation({ ...ok(298.22), zeroPending: true }, 0),
+    false,
+  );
+  assert.equal(zeroNeedsConfirmation(ok(0), 0), false);
+  assert.equal(zeroNeedsConfirmation(undefined, 0), false);
+  assert.equal(zeroNeedsConfirmation(ok(298.22), 12), false);
+});
+test("an old unverified Fly zero falls back to the same organization's balance", () => {
+  const row = (value, account) => ({ ...ok(value), provider: "fly", account });
+  const state = () => ({
+    providers: { fly: { ...ok(0), account: "a" } },
+    history: [row(298.22, "a"), row(50, "b"), row(0, "a")],
+  });
+  const old = state();
+  assert.equal(repairUnverifiedZero(old), true);
+  assert.equal(old.providers.fly.value, 298.22);
+  assert.equal(old.providers.fly.status, "error");
+  const verified = state();
+  verified.providers.fly.zeroVerified = true;
+  assert.equal(repairUnverifiedZero(verified), false);
+  const none = state();
+  none.history = [row(50, "b")];
+  assert.equal(repairUnverifiedZero(none), false);
 });

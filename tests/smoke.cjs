@@ -31,7 +31,10 @@ async function fixture(app, negative = false) {
                 : id === "perplexity"
                   ? "<main><h1>Usage</h1><section><div><div>Available organisation credits</div><h2>12,400</h2><button>Add more</button></div><p>Auto-refill enabled. 20,000 will be added when org balance is low</p></section><table><tr><td>Manual top-up</td><td>50,000</td></tr></table></main>"
                   : id === "fly"
-                    ? '<main><section><h2>Account Overview</h2><div><p>Account Status</p><span>Good Standing</span></div><div><p>Purchased Credit Balance <svg aria-label="info" width="8" height="8"></svg></p><span>$24.50</span></div></section><section><p>Last Invoice</p><span>$500.00</span></section></main>'
+                    ? '<main><section><h2>Account Overview</h2><div><p>Account Status</p><span>Good Standing</span></div><div><p>Purchased Credit Balance <svg aria-label="info" width="8" height="8"></svg></p><span id="balance">$0.00</span></div></section><section><p>Last Invoice</p><span>$500.00</span></section></main>' +
+                      (globalThis.flyZero
+                        ? ""
+                        : "<script>setTimeout(() => { document.getElementById('balance').textContent = '$24.50'; }, 2500)</script>")
                     : id === "runware"
                       ? '<main id="app">Loading</main><script>requestAnimationFrame(() => requestAnimationFrame(() => { document.getElementById("app").innerHTML = "<section><header><h2>Inference credits</h2><p>Image, video, audio and language model requests</p><button>Configure</button><button>Add funds</button></header><div><p>Available balance</p><div><span>$39.87</span><small>2</small></div><p><span>Spent this month</span><span>$6.72</span></p></div><footer>Auto top-up <button>$25.00</button></footer></section><section><h2>Payment methods</h2></section>"; }));</script>'
                       : '<main><section aria-label="Total available credits: $85.20"><h2>TOTAL AVAILABLE</h2><div>$85.20</div></section></main>',
@@ -90,7 +93,7 @@ async function command(ui, name, id) {
   );
 }
 async function checked(ui, id, previous) {
-  const deadline = Date.now() + 75000;
+  const deadline = Date.now() + 100000;
   while (Date.now() < deadline) {
     const s = await command(ui, "state");
     if (
@@ -629,6 +632,29 @@ async function verifyScrolling(ui) {
     console.log(
       "PASS Fly organization changes invalidate old balance and target exact new URL",
     );
+    // 2.1.9: the fixture shows $0.00 for 2.5 seconds before the real balance.
+    assert.equal(state.providers.fly.value, 24.5);
+    await app.evaluate(() => {
+      globalThis.flyZero = true;
+    });
+    await command(ui, "check", "fly");
+    state = await checked(ui, "fly", state.providers.fly.checkedAt);
+    assert.equal(state.providers.fly.status, "error");
+    assert.equal(state.providers.fly.value, 24.5);
+    await ui.waitForFunction(
+      () =>
+        document.getElementById("fly-value").textContent === "$24.50" &&
+        document.getElementById("fly-badge").textContent === "Saved balance",
+    );
+    if (process.env.SAVED_SHOT)
+      await ui.screenshot({ path: process.env.SAVED_SHOT });
+    await command(ui, "check", "fly");
+    state = await checked(ui, "fly", state.providers.fly.checkedAt);
+    assert.equal(state.providers.fly.status, "ok");
+    assert.equal(state.providers.fly.value, 0);
+    console.log(
+      "PASS Fly.io $0.00 placeholder ignored; a real zero needs two checks and keeps the saved balance meanwhile",
+    );
     await fixture(app, true);
     await command(ui, "check", "perplexity");
     state = await checked(
@@ -644,11 +670,14 @@ async function verifyScrolling(ui) {
     assert.equal(state.providers.perplexity.status, "error");
     assert.equal(state.providers.perplexity.value, 12400);
     await ui.waitForFunction(
-      () => document.getElementById("perplexity-value").textContent === "∞",
+      () =>
+        document.getElementById("perplexity-value").textContent === "12,400" &&
+        document.getElementById("perplexity-badge").textContent ===
+          "Saved balance",
     );
     assert.equal(JSON.stringify(state).includes("poc_fixture_only"), false);
     console.log(
-      "PASS failed read: visible error, infinity display, last good observation retained, no cookie in state",
+      "PASS failed read: visible error, saved balance shown and marked, last good observation retained, no cookie in state",
     );
     console.log(
       "All tests use synthetic pages, NOT live account authentication.",

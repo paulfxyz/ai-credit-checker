@@ -1,5 +1,11 @@
 # Release validation
 
+## Version 2.1.9
+
+The user reported that Fly.io often reads `$0.00` while signed in with a positive balance. Code review showed the reader ran as soon as the document was ready and accepted the first valid amount, with no check that the page had finished loading. A placeholder shown before the balance arrives explains an intermittent zero. This cause is inferred: the signed-in Fly.io page was not inspected.
+
+The Electron fixture reproduces that sequence: `$0.00` for 2.5 seconds, then `$24.50`. The suite asserts that 24.50 is recorded, that a persistent zero is first held back with the saved balance shown, and that a second agreeing check accepts it. Unit tests cover the 7-day saved-balance limit, exclusion of imported readings, zero confirmation, and repair of an old unverified zero within the same organization only.
+
 ## Version 2.1.8
 
 The user asked for Cmd+W to close windows. Electron's macOS `windowMenu` role provides Minimize, Zoom and Bring All to Front but no Close item, so no menu item owned the shortcut. A File menu with the `close` role and `CmdOrCtrl+W` accelerator now performs a normal close, which the existing handlers turn into a hide. The Electron suite clicks the item for the Perplexity account window and asserts it is hidden and still alive. The keyboard shortcut itself was not pressed on a Mac; that remains a quick user check.

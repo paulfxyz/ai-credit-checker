@@ -21,7 +21,7 @@ Sign in to each provider's real website inside the app, then choose which counte
 
 ## Install or update
 
-1. Download **AI-Credit-Checker-2.1.8-macOS-arm64.zip** from the [latest release](https://github.com/paulfxyz/ai-credit-checker/releases/latest). If you are replacing an existing installation, quit it first.
+1. Download **AI-Credit-Checker-2.1.9-macOS-arm64.zip** from the [latest release](https://github.com/paulfxyz/ai-credit-checker/releases/latest). If you are replacing an existing installation, quit it first.
 2. Extract the ZIP and move **AI Credit Checker.app** to Applications.
 3. For Fly.io, save the organization slug from your billing URL. Use **Open account** to sign in to each provider you want to track, then **Check now** to verify its balance.
 4. Select your menu-bar counters and a **10, 30 or 60-minute** balance-check interval. Close the provider windows and enable automatic checks.
@@ -40,7 +40,9 @@ Screenshots use synthetic data captured from the running Electron app, not real 
 - **A 2×2 overview:** Configure your Fly.io organization and open or check each provider independently.
 - **Precision where it matters:** The dashboard shows the full credit count and USD to two decimal places. Runware's full observed precision stays in local history. Compact menu-bar credit counts use one decimal and truncate rather than round upward.
 - **Background checks:** Choose every 10, 30 or 60 minutes while the app is running and your Mac is awake. Automatic collection starts for accounts with a previous observation; visible account windows are skipped so checks do not interrupt sign-in.
-- **Clear freshness:** Failed readings become `∞`, meaning unavailable, never unlimited. Age-based staleness follows twice your selected interval (20, 60 or 120 minutes), so hourly checks do not appear stale between scheduled runs.
+- **Saved-balance fallback:** Failed checks retry once when it is safe to do so. If they still fail, the last verified balance stays visible for up to 7 days, dimmed on the dashboard and marked `~` in the menu bar. After that it becomes `∞`, meaning unavailable, never unlimited.
+- **Verified zeros:** A balance must hold steady before it is saved, and a drop to zero must be confirmed, so loading placeholders are not mistaken for an empty account.
+- **Clear freshness:** Age-based staleness follows twice your selected interval (20, 60 or 120 minutes), so hourly checks do not appear stale between scheduled runs.
 - **Local history:** Keep up to 2,000 check records, filter by provider and export JSON without cookies or passwords.
 - **Mac integration:** A monochrome menu-bar icon, optional launch at login, and refresh after wake when automatic balance checks are enabled.
 

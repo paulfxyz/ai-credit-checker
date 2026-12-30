@@ -128,33 +128,40 @@ function render(state) {
       Number.isFinite(time) &&
       Date.now() - time < state.staleAfter &&
       time <= Date.now() + 120000;
-    $(id + "-value").textContent = fresh ? format(id, item.value) : "∞";
+    const saved = !fresh && state.cached.includes(id);
+    $(id + "-value").textContent =
+      fresh || saved ? format(id, item.value) : "∞";
+    $(id + "-value").classList.toggle("saved", saved);
     const badge = $(id + "-badge"),
       status = $(id + "-status");
     badge.textContent = running
       ? "Checking…"
       : fresh
         ? "Up to date"
-        : item?.status === "error"
-          ? "Check failed"
-          : item?.status === "imported"
-            ? "Sign in"
-            : item
-              ? "Stale"
-              : "Not connected";
+        : saved
+          ? "Saved balance"
+          : item?.status === "error"
+            ? "Check failed"
+            : item?.status === "imported"
+              ? "Sign in"
+              : item
+                ? "Stale"
+                : "Not connected";
     badge.className = `state-badge${fresh ? " ok" : item?.status === "error" ? " error" : ""}`;
     status.className = `status${item?.status === "error" && !running ? " error" : ""}`;
     status.textContent = running
-      ? "Reading the credit page. Allow up to 65 seconds."
+      ? "Reading the credit page. Allow up to two minutes."
       : fresh
         ? `Updated ${relative(item.observedAt)}`
-        : item?.status === "error"
-          ? item.error
-          : item?.status === "imported"
-            ? "History imported. Open your account and sign in to reconnect."
-            : item?.observedAt
-              ? `Last observed ${relative(item.observedAt)}. Check again for a fresh balance.`
-              : "Open your account, sign in, then check its balance.";
+        : saved
+          ? `Last verified ${relative(item.observedAt)}. ${item.status === "error" ? item.error : "Check again for a fresh balance."}`
+          : item?.status === "error"
+            ? item.error
+            : item?.status === "imported"
+              ? "History imported. Open your account and sign in to reconnect."
+              : item?.observedAt
+                ? `Last observed ${relative(item.observedAt)}. Check again for a fresh balance.`
+                : "Open your account, sign in, then check its balance.";
     document.querySelector(`[data-check="${id}"]`).disabled = running;
     chart(id, state.history);
   }

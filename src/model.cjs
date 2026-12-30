@@ -30,6 +30,41 @@ function reading(item, now = Date.now(), maxAge = STALE_MS) {
     now - time < maxAge
   );
 }
+// The last verified balance stays usable for a week when a check fails or is
+// overdue. It is always marked as saved, never presented as fresh.
+const CACHE_MS = 7 * 24 * 60 * 60 * 1000;
+function cached(item, now = Date.now()) {
+  return (
+    item?.status !== "imported" &&
+    item?.method !== "Imported local observation" &&
+    reading({ ...item, status: "ok" }, now, CACHE_MS)
+  );
+}
+// A positive balance falling to exactly zero needs a second check to agree.
+function zeroNeedsConfirmation(previous, value) {
+  return value === 0 && previous?.value > 0 && previous.zeroPending !== true;
+}
+// Before 2.1.9 a Fly.io $0.00 placeholder could be saved as a real balance.
+// Fall back to the latest positive reading for the same organization.
+function repairUnverifiedZero(state) {
+  const item = state.providers?.fly;
+  if (!item || item.value !== 0 || item.zeroVerified === true) return false;
+  const good = (state.history || []).findLast(
+    (row) =>
+      row.provider === "fly" &&
+      row.status === "ok" &&
+      row.value > 0 &&
+      row.account === item.account,
+  );
+  if (!good) return false;
+  const { provider: _provider, ...rest } = good;
+  state.providers.fly = {
+    ...rest,
+    status: "error",
+    error: "An earlier $0.00 reading was not verified. Check again.",
+  };
+  return true;
+}
 function compact(value) {
   if (value < 1000) return String(value);
   const scale = value < 1e6 ? 1000 : 1e6;
@@ -39,12 +74,15 @@ function compact(value) {
   );
 }
 function display(id, item, short = false, now = Date.now(), maxAge = STALE_MS) {
-  if (!reading(item, now, maxAge)) return "∞";
-  return id !== "perplexity"
-    ? `$${item.value.toFixed(2)}`
-    : short
-      ? compact(item.value)
-      : new Intl.NumberFormat("en-US").format(item.value);
+  const fresh = reading(item, now, maxAge);
+  if (!fresh && !cached(item, now)) return "∞";
+  const text =
+    id !== "perplexity"
+      ? `$${item.value.toFixed(2)}`
+      : short
+        ? compact(item.value)
+        : new Intl.NumberFormat("en-US").format(item.value);
+  return fresh ? text : `~${text}`;
 }
 function menuTitle(state, now = Date.now()) {
   const prefs = normalizePreferences(state.preferences);
@@ -115,6 +153,10 @@ function importObservations(old) {
 }
 module.exports = {
   STALE_MS,
+  CACHE_MS,
+  cached,
+  zeroNeedsConfirmation,
+  repairUnverifiedZero,
   staleMs,
   DEFAULT_PREFERENCES,
   reading,
